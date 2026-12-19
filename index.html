@@ -131,6 +131,50 @@
   .boton:hover { background: #cf4f68; }
 
   .cartasBtn { left: 12px; right: auto; }
+  .mapaBtn { left: 66px; right: auto; }
+  .meta { font-size: .85rem; opacity: .9; margin: -4px 0 10px; text-align: center; max-width: 94vw; }
+  .vivas span { color: rgba(255,255,255,.25); font-size: 1.05rem; }
+  .vivas span.on { color: #f2b134; }
+
+  .estrellas { font-size: 2.8rem; text-align: center; line-height: 1; letter-spacing: 6px; margin: 4px 0 6px; }
+  .estrellas .e { color: #d8c4cc; display: inline-block; }
+  .estrellas .e.on { color: #f2b134; text-shadow: 0 2px 10px rgba(242,177,52,.5); animation: pop .55s both; animation-delay: calc(var(--i) * .2s); }
+  @keyframes pop { from { transform: scale(0) rotate(-45deg); opacity: 0; } 70% { transform: scale(1.35); } to { transform: none; opacity: 1; } }
+  .resumen { font-family: var(--texto); font-size: .95rem; text-align: center; line-height: 1.4; color: #6b3a55; margin-bottom: 14px; }
+
+  .mapaCaja {
+    width: min(96vw, 460px); max-height: 92vh; overflow-y: auto;
+    background: linear-gradient(180deg, #4a1a55, #2b1033);
+    border: 2px solid var(--rosa); border-radius: 16px; padding: 0 12px 20px;
+  }
+  .mapaCab {
+    position: sticky; top: 0; z-index: 3; background: #3a1443;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 12px 4px; border-radius: 0 0 12px 12px;
+  }
+  .mapaCab h2 { font-family: var(--manuscrita); font-size: 2rem; color: var(--rosa); line-height: 1; }
+  .mapaCab p { font-weight: 800; color: var(--dorado); font-size: .95rem; }
+  .boton.chico { margin: 0; padding: 8px 16px; }
+  .mapaLienzo { position: relative; }
+  .mapaLienzo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ruta { fill: none; stroke: rgba(244,166,184,.45); stroke-width: 4; stroke-dasharray: 2 10; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .rutaHecha { fill: none; stroke: #f2c879; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .nodoCaja { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .nodo {
+    width: 50px; height: 50px; border-radius: 50%; cursor: pointer;
+    border: 3px solid var(--rosa); background: var(--rosa-fuerte); color: #fff;
+    font: 800 1.1rem var(--texto);
+  }
+  .nodo.hecho { background: linear-gradient(160deg, #f6d58b, #e5a93d); border-color: #fff3d1; color: #4a1d36; }
+  .nodo.actual { animation: latido 1.5s infinite; box-shadow: 0 0 0 6px rgba(244,166,184,.35); }
+  .nodo.bloq { background: #3b2342; border-color: #6a4a74; color: #9a85a3; cursor: default; }
+  .nodo:focus-visible { outline: 3px solid var(--dorado); outline-offset: 3px; }
+  .nodoEst { font-size: .9rem; letter-spacing: 1px; line-height: 1; color: rgba(255,255,255,.28); }
+  .nodoEst .on { color: #f2b134; }
+  @keyframes latido { 50% { transform: scale(1.12); } }
+  @media (prefers-reduced-motion: reduce) {
+    .nodo.actual, .estrellas .e.on { animation: none; }
+  }
   button { touch-action: manipulation; }
   .rejilla { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
   .num {
@@ -158,6 +202,7 @@
 
 <button class="sonido" id="sonido" aria-label="Activar o silenciar la música">🔊</button>
 <button class="sonido cartasBtn" id="cartasBtn" aria-label="Mis cartas">💌</button>
+<button class="sonido mapaBtn" id="mapaBtn" aria-label="Mapa de niveles">🗺️</button>
 
 <h1 id="titulo"></h1>
 <p class="sub">Encuentra las parejas. Cada nivel termina con una carta para ti.</p>
@@ -168,8 +213,20 @@
   <span>Parejas: <span id="parejas">0</span>/<span id="totalParejas">3</span></span>
 </div>
 
+<p class="meta" id="meta"></p>
+
 <div class="tablero" id="tablero"></div>
 <p class="mensaje" id="mensaje" aria-live="polite">Toca una carta para empezar</p>
+
+<div class="final" id="mapa">
+  <div class="mapaCaja" role="dialog" aria-labelledby="mapaTitulo">
+    <div class="mapaCab">
+      <div><h2 id="mapaTitulo">Tu camino 🗺️</h2><p id="mapaEstrellas"></p></div>
+      <button class="boton chico" id="cerrarMapa">Cerrar</button>
+    </div>
+    <div class="mapaLienzo" id="mapaLienzo"></div>
+  </div>
+</div>
 
 <div class="final" id="listado">
   <div class="papel" role="dialog" aria-labelledby="listadoTitulo">
@@ -184,9 +241,12 @@
 <div class="final" id="final">
   <div class="papel" role="dialog" aria-labelledby="finalTitulo">
     <h2 id="finalTitulo"></h2>
+    <div class="estrellas" id="estrellas" aria-live="polite"></div>
+    <p class="resumen" id="resumen"></p>
     <div id="carta"></div>
     <p class="firma" id="firma"></p>
     <button class="boton" id="siguiente">Siguiente nivel</button>
+    <button class="enlace" id="verMapa">Ver el mapa</button>
   </div>
 </div>
 
@@ -196,6 +256,12 @@
   // ============================================
   const SU_NOMBRE = "Sarahi";
   const TU_NOMBRE = "Samuel";
+
+  // Estrellas: se calculan según las parejas de cada nivel.
+  // 3 estrellas si los intentos son <= parejas x 1.6, y 2 estrellas si son <= parejas x 2.4.
+  // Más bajo = más difícil. Puedes cambiar estos dos números.
+  const FACTOR_3_ESTRELLAS = 1.6;
+  const FACTOR_2_ESTRELLAS = 2.4;
 
   // Emoji + frase que aparece al encontrar cada pareja (21 en total)
   const PAREJAS = [
@@ -458,7 +524,7 @@
   document.getElementById("titulo").textContent = "Para ti, " + SU_NOMBRE;
   document.title = "Memory Love";
 
-  let nivel = 0, completados = 0, leyendo = false, abiertas = [], intentos = 0, encontradas = 0, bloqueado = false;
+  let nivel = 0, completados = 0, leyendo = false, mejores = new Array(NIVELES.length).fill(0), abiertas = [], intentos = 0, encontradas = 0, bloqueado = false;
 
   function mezclar(lista) {
     for (let i = lista.length - 1; i > 0; i--) {
@@ -473,6 +539,7 @@
     tablero.innerHTML = "";
     abiertas = []; intentos = 0; encontradas = 0; bloqueado = false;
     intentosEl.textContent = 0; parejasEl.textContent = 0;
+    actualizarMeta();
     totalEl.textContent = cfg.pares; nivelEl.textContent = nivel + 1;
     mensaje.textContent = nivel === 0 ? "Toca una carta para empezar" : "Nivel " + (nivel + 1) + ": ¡tú puedes!";
     final.classList.remove("visible");
@@ -502,6 +569,7 @@
     if (abiertas.length < 2) return;
 
     intentos++; intentosEl.textContent = intentos; bloqueado = true;
+    actualizarMeta();
     const [a, b] = abiertas;
 
     if (a.par.emoji === b.par.emoji) {
@@ -535,11 +603,24 @@
 
   function ganarNivel() {
     const esFinal = nivel === NIVELES.length - 1;
+    const pares = NIVELES[nivel].pares;
+    const est = calcularEstrellas(intentos, pares);
+    const u = umbrales(pares);
+    const anterior = mejores[nivel];
+    mejores[nivel] = Math.max(anterior, est);
     completados = Math.max(completados, nivel + 1);
-    guardarProgreso(esFinal ? 0 : nivel + 1);
+    guardarProgreso();
     pintarCarta(nivel);
+
+    let txt;
+    if (est === 3) txt = "¡Perfecto! Lo lograste en " + intentos + " intentos.";
+    else txt = (est === 2 ? "¡Muy bien! " : "¡Lo lograste! ") + intentos + " intentos. Con " + u.tres + " o menos conseguirás las 3 estrellas.";
+    if (anterior > 0 && est > anterior) txt += " ¡Nuevo récord!";
+    mostrarEstrellas(est, txt);
+
     leyendo = false;
-    botonSiguiente.textContent = esFinal ? "Volver a empezar" : "Siguiente nivel";
+    botonSiguiente.textContent = esFinal ? "Ver el mapa" : "Siguiente nivel";
+    document.getElementById("verMapa").style.display = esFinal ? "none" : "block";
     final.classList.add("visible");
     botonSiguiente.focus();
     detenerFondo();
@@ -553,15 +634,25 @@
   function cargarProgreso() {
     try {
       const d = JSON.parse(localStorage.getItem(CLAVE));
-      if (d && Number.isInteger(d.nivel) && d.nivel >= 0 && d.nivel < NIVELES.length) {
-        nivel = d.nivel;
-        completados = Math.min(Math.max(d.completados | 0, 0), NIVELES.length);
+      if (d && Number.isInteger(d.completados)) {
+        completados = Math.min(Math.max(d.completados, 0), NIVELES.length);
+        if (Array.isArray(d.estrellas)) {
+          d.estrellas.slice(0, NIVELES.length).forEach((v, i) => { mejores[i] = Math.min(Math.max(v | 0, 0), 3); });
+        }
+        nivel = (Number.isInteger(d.nivel) && d.nivel >= 0 && d.nivel < NIVELES.length)
+          ? d.nivel : Math.min(completados, NIVELES.length - 1);
       }
     } catch (e) { /* sin progreso previo */ }
   }
 
-  function guardarProgreso(siguienteNivel) {
-    try { localStorage.setItem(CLAVE, JSON.stringify({ nivel: siguienteNivel, completados })); } catch (e) {}
+  function guardarProgreso() {
+    try {
+      localStorage.setItem(CLAVE, JSON.stringify({
+        nivel: Math.min(completados, NIVELES.length - 1),
+        completados: completados,
+        estrellas: mejores
+      }));
+    } catch (e) {}
   }
 
   // Del nivel 11 en adelante las cartas equivocadas se voltean más rápido
@@ -591,18 +682,109 @@
 
   function leerCarta(i) {
     pintarCarta(i);
+    mostrarEstrellas(mejores[i], mejores[i] ? "Tu mejor resultado en este nivel" : "");
     leyendo = true;
     botonSiguiente.textContent = "Volver";
+    document.getElementById("verMapa").style.display = "none";
     listado.classList.remove("visible");
     final.classList.add("visible");
   }
+
+  // ---------- Estrellas ----------
+  function umbrales(pares) {
+    return { tres: Math.ceil(pares * FACTOR_3_ESTRELLAS), dos: Math.ceil(pares * FACTOR_2_ESTRELLAS) };
+  }
+
+  function calcularEstrellas(intentosHechos, pares) {
+    const u = umbrales(pares);
+    return intentosHechos <= u.tres ? 3 : intentosHechos <= u.dos ? 2 : 1;
+  }
+
+  function actualizarMeta() {
+    const pares = NIVELES[nivel].pares;
+    const u = umbrales(pares);
+    const est = calcularEstrellas(intentos, pares);
+    document.getElementById("meta").innerHTML =
+      '<span class="vivas">' + [1, 2, 3].map(k => '<span class="' + (k <= est ? "on" : "") + '">★</span>').join("") +
+      "</span> 3★ hasta " + u.tres + " intentos · 2★ hasta " + u.dos;
+  }
+
+  function mostrarEstrellas(n, texto) {
+    document.getElementById("estrellas").innerHTML =
+      [1, 2, 3].map(k => '<span class="e' + (k <= n ? " on" : "") + '" style="--i:' + k + '">★</span>').join("");
+    document.getElementById("resumen").textContent = texto;
+  }
+
+  // ---------- Mapa de niveles ----------
+  const mapa = document.getElementById("mapa");
+  const lienzo = document.getElementById("mapaLienzo");
+  const ESPACIO = 84;
+
+  function abrirMapa() {
+    const n = NIVELES.length, H = n * ESPACIO + 40;
+    const pos = i => ({ x: 50 + 27 * Math.sin(i * 1.05), y: H - 40 - i * ESPACIO });
+    const f = v => Math.round(v * 10) / 10;
+    lienzo.style.height = H + "px";
+
+    const p0 = pos(0);
+    const tramos = [];
+    for (let i = 0; i < n - 1; i++) {
+      const a = pos(i), b = pos(i + 1), m = (a.y + b.y) / 2;
+      tramos.push("C" + f(a.x) + " " + f(m) + " " + f(b.x) + " " + f(m) + " " + f(b.x) + " " + f(b.y));
+    }
+    const inicio = "M" + f(p0.x) + " " + f(p0.y) + " ";
+    lienzo.innerHTML =
+      '<svg viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path class="ruta" d="' + inicio + tramos.join(" ") + '"/>' +
+      '<path class="rutaHecha" d="' + inicio + tramos.slice(0, completados).join(" ") + '"/></svg>';
+
+    for (let i = 0; i < n; i++) {
+      const p = pos(i);
+      const estado = i < completados ? "hecho" : i === completados ? "actual" : "bloq";
+      const caja = document.createElement("div");
+      caja.className = "nodoCaja";
+      caja.style.left = f(p.x) + "%";
+      caja.style.top = f(p.y) + "px";
+
+      const b = document.createElement("button");
+      b.className = "nodo " + estado;
+      b.disabled = estado === "bloq";
+      b.textContent = estado === "bloq" ? "🔒" : (i === n - 1 ? "💝" : String(i + 1));
+      b.setAttribute("aria-label", estado === "bloq" ? "Nivel " + (i + 1) + " bloqueado" : "Nivel " + (i + 1));
+      b.addEventListener("click", () => {
+        nivel = i;
+        mapa.classList.remove("visible");
+        iniciarNivel();
+        iniciarFondo();
+      });
+      caja.appendChild(b);
+
+      if (estado === "hecho") {
+        const e = document.createElement("div");
+        e.className = "nodoEst";
+        e.innerHTML = [1, 2, 3].map(k => '<span class="' + (k <= mejores[i] ? "on" : "") + '">★</span>').join("");
+        caja.appendChild(e);
+      }
+      lienzo.appendChild(caja);
+    }
+
+    document.getElementById("mapaEstrellas").textContent =
+      "⭐ " + mejores.reduce((a, c) => a + c, 0) + " / " + n * 3 + " · Nivel " + Math.min(completados + 1, n);
+    mapa.classList.add("visible");
+    const objetivo = lienzo.querySelectorAll(".nodo")[Math.min(completados, n - 1)];
+    if (objetivo && objetivo.scrollIntoView) objetivo.scrollIntoView({ block: "center" });
+  }
+
+  document.getElementById("mapaBtn").addEventListener("click", abrirMapa);
+  document.getElementById("cerrarMapa").addEventListener("click", () => mapa.classList.remove("visible"));
+  document.getElementById("verMapa").addEventListener("click", () => { final.classList.remove("visible"); abrirMapa(); });
 
   document.getElementById("cartasBtn").addEventListener("click", abrirListado);
   document.getElementById("cerrarListado").addEventListener("click", () => listado.classList.remove("visible"));
   document.getElementById("borrar").addEventListener("click", () => {
     if (confirm("¿Seguro que quieres borrar el progreso y empezar desde el nivel 1?")) {
       try { localStorage.removeItem(CLAVE); } catch (e) {}
-      completados = 0; nivel = 0;
+      completados = 0; nivel = 0; mejores.fill(0);
       listado.classList.remove("visible");
       iniciarNivel();
     }
@@ -610,7 +792,9 @@
 
   botonSiguiente.addEventListener("click", () => {
     if (leyendo) { final.classList.remove("visible"); abrirListado(); return; }
-    nivel = nivel === NIVELES.length - 1 ? 0 : nivel + 1;
+    final.classList.remove("visible");
+    if (nivel === NIVELES.length - 1) { abrirMapa(); return; }
+    nivel++;
     iniciarNivel();
     iniciarFondo();
   });
@@ -644,6 +828,7 @@
 
   cargarProgreso();
   iniciarNivel();
+  if (completados > 0) abrirMapa();
 </script>
 <script>
   // Foto de la carta final (incrustada, no necesitas ningún archivo aparte)
