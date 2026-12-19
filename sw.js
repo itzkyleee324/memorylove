@@ -1,5 +1,5 @@
 // Si cambias algo del juego, sube el número de versión para que se actualice en el teléfono
-const CACHE = "juego-sarahi-v3";
+const CACHE = "juego-sarahi-v4";
 const ARCHIVOS = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
